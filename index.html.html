@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="ru"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Альбомы по алфавиту</title>
+<style>
+:root{--bg:#fff;--fg:#222;--muted:#777;--card:#f2f4f7;--card-h:#e4e9f0;--accent:#2a5885;--on-accent:#fff;--line:#dde1e6}
+@media (prefers-color-scheme:dark){:root{--bg:#19191a;--fg:#e6e6e6;--muted:#999;--card:#2a2b2d;--card-h:#36383b;--accent:#6aa3e0;--on-accent:#111;--line:#3a3c3f}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font-family:Arial,sans-serif;line-height:1.5}
+main{max-width:760px;margin:0 auto;padding:28px 16px 60px}
+h1{font-size:26px;margin:0 0 16px}
+#q{width:100%;padding:11px 14px;font-size:16px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--fg);margin-bottom:16px}
+#tiles{display:flex;flex-wrap:wrap;gap:8px}
+.tile{font:inherit;font-size:18px;font-weight:bold;min-width:48px;height:48px;padding:0 14px;border:0;border-radius:10px;background:var(--card);color:var(--fg);cursor:pointer;position:relative}
+.tile:hover{background:var(--card-h)}
+.tile[aria-expanded="true"]{background:var(--accent);color:var(--on-accent)}
+.tile small{font-size:10px;font-weight:normal;opacity:.65;position:absolute;right:5px;bottom:3px}
+.tile.wide{font-size:14px}
+#list{margin-top:20px}
+#list h2{font-size:16px;color:var(--muted);margin:0 0 8px;font-weight:normal}
+#list a{display:block;padding:7px 4px;color:var(--accent);text-decoration:none;border-bottom:1px solid var(--line)}
+#list a:hover{text-decoration:underline}
+.empty{color:var(--muted)}
+</style></head><body><main>
+<h1>Альбомы по алфавиту</h1>
+<input id="q" type="search" placeholder="Поиск по названию…" autocomplete="off">
+<div id="tiles"></div>
+<div id="list"></div>
+</main>
+<script>
+// Если хотите, чтобы список брался из Google-таблицы, вставьте сюда ссылку «Опубликовать в интернете → CSV».
+// Пока пусто — используется список, встроенный ниже.
+const SHEET_CSV_URL = "https://docs.google.com/spreadsheets/d/e/2PACX-1vTui7q54JPyd_ckhEFOxFR6_HpTg0eDI188XYndpF4Co3PyXXSa53_j34i4Xiha3YXH6Ftzd16eJcwR/pub?output=csv";
+
+const FALLBACK = [["[ сортировочный ]", "https://vk.ru/album-234523074_307929520"], ["[ совместные генерации ]", "https://vk.ru/album-234523074_308024952"], ["[ визуальные новеллы ]", "https://vk.ru/album-234523074_308141578"], ["люсия каминос (манни л. перес)", "https://vk.ru/album-234523074_311049321"], ["джанет монтгомери", "https://vk.ru/album-234523074_311014207"], ["натали дормер", "https://vk.ru/album-234523074_311014175"], ["софи тернер", "https://vk.ru/album-234523074_311014185"], ["эбигейл коуэн", "https://vk.ru/album-234523074_308496046"], ["ада вонг", "https://vk.ru/album-234523074_309412119"], ["аделаида кейн", "https://vk.ru/album-234523074_308035787"], ["адриана лима", "https://vk.ru/album-234523074_307981279"], ["афра сарачоглу", "https://vk.ru/album-234523074_307958233"], ["алана чемпион", "https://vk.ru/album-234523074_309593358"], ["алекса деми", "https://vk.ru/album-234523074_307966017"], ["аличе пагани", "https://vk.ru/album-234523074_307931290"], ["алиша несват", "https://vk.ru/album-234523074_310180048"], ["элой собек (ханна хукстра)", "https://vk.ru/album-234523074_307992441"], ["алиша дебнем-кери", "https://vk.ru/album-234523074_307992472"], ["аманда сайфред", "https://vk.ru/album-234523074_308521448"], ["эмбер херд", "https://vk.ru/album-234523074_307976183"], ["анастасия уколова", "https://vk.ru/album-234523074_311011026"], ["анджелина мишель", "https://vk.ru/album-234523074_308773392"], ["анна воронкова", "https://vk.ru/album-234523074_308242500"], ["ана де армас", "https://vk.ru/album-234523074_308250540"], ["аня акулич", "https://vk.ru/album-234523074_307933544"], ["аня тейлор джой", "https://vk.ru/album-234523074_307924118"], ["ария лайрик либу", "https://vk.ru/album-234523074_308633486"], ["ариана гранде", "https://vk.ru/album-234523074_307966064"], ["арина савастру", "https://vk.ru/album-234523074_308670658"], ["аврора акснес", "https://vk.ru/album-234523074_307981294"], ["айча айшин туран", "https://vk.ru/album-234523074_307966043"], ["пэ ган-хи", "https://vk.ru/album-234523074_309853275"], ["бахар шахин", "https://vk.ru/album-234523074_307976291"], ["бай лу", "https://vk.ru/album-234523074_308035783"], ["барбара палвин", "https://vk.ru/album-234523074_307954499"], ["белла хадид", "https://vk.ru/album-234523074_307927262"], ["белла торн", "https://vk.ru/album-234523074_308267718"], ["буче бусе кахраман", "https://vk.ru/album-234523074_309693373"], ["камила мендес", "https://vk.ru/album-234523074_308250545"], ["кэндис кинг", "https://vk.ru/album-234523074_309420968"], ["карлсон янг", "https://vk.ru/album-234523074_308035789"], ["джемре байсел", "https://vk.ru/album-234523074_307965463"], ["синди кимберли", "https://vk.ru/album-234523074_307963756"], ["коринн мэссая", "https://vk.ru/album-234523074_308383073"], ["дейзи эдгар-джонс", "https://vk.ru/album-234523074_309593348"], ["даниэла вашингтон", "https://vk.ru/album-234523074_309267916"], ["даниэль роуз рассел", "https://vk.ru/album-234523074_307958229"], ["даша каплан", "https://vk.ru/album-234523074_307933543"], ["арина буланова", "https://vk.ru/album-234523074_308161543"], ["дева кассель", "https://vk.ru/album-234523074_307924312"], ["дав кэмерон", "https://vk.ru/album-234523074_307891770"], ["эйса гонсалес", "https://vk.ru/album-234523074_309542426"], ["элейн хендрикс", "https://vk.ru/album-234523074_309011462"], ["элизабет дебики", "https://vk.ru/album-234523074_309764371"], ["элизабет олсен", "https://vk.ru/album-234523074_308002198"], ["элла пернелл", "https://vk.ru/album-234523074_308161546"], ["эль фаннинг", "https://vk.ru/album-234523074_309857113"], ["элли бамбер", "https://vk.ru/album-234523074_309965849"], ["елизавета базыкина", "https://vk.ru/album-234523074_308109705"], ["элоди юнг", "https://vk.ru/album-234523074_308327824"], ["эльза хоск", "https://vk.ru/album-234523074_309355310"], ["эмерод тубия", "https://vk.ru/album-234523074_309926070"], ["эмилия кларк", "https://vk.ru/album-234523074_308002195"], ["эмили блант", "https://vk.ru/album-234523074_309693367"], ["эмма дарси", "https://vk.ru/album-234523074_307976193"], ["эмма стоун", "https://vk.ru/album-234523074_310362353"], ["эстер экспосито", "https://vk.ru/album-234523074_307933541"], ["ева грин", "https://vk.ru/album-234523074_308109701"], ["эван рейчел вуд", "https://vk.ru/album-234523074_308327815"], ["ева виктор", "https://vk.ru/album-234523074_308773385"], ["ив хьюсон", "https://vk.ru/album-234523074_308982336"], ["фиона паломо", "https://vk.ru/album-234523074_308880829"], ["фка твигс", "https://vk.ru/album-234523074_308129576"], ["флоренс пью", "https://vk.ru/album-234523074_308024944"], ["габриэла андрада", "https://vk.ru/album-234523074_308161544"], ["габриэлла бехтель", "https://vk.ru/album-234523074_307960090"], ["джиджи хадид", "https://vk.ru/album-234523074_308230370"], ["джиллиан андресон", "https://vk.ru/album-234523074_308461199"], ["жизели бюндхен", "https://vk.ru/album-234523074_308327819"], ["джулиана альфано", "https://vk.ru/album-234523074_309220216"], ["голшифте фарахани", "https://vk.ru/album-234523074_309819325"], ["хейли стайнфелд", "https://vk.ru/album-234523074_308002192"], ["хейли бибер", "https://vk.ru/album-234523074_307933635"], ["холзи", "https://vk.ru/album-234523074_308242498"], ["ханде эрчел", "https://vk.ru/album-234523074_307929142"], ["хан со-хи", "https://vk.ru/album-234523074_308136802"], ["холлидей грейнджер", "https://vk.ru/album-234523074_309658117"], ["хантер шафер", "https://vk.ru/album-234523074_308250532"], ["инди наварретти", "https://vk.ru/album-234523074_310218931"], ["чан вонен", "https://vk.ru/album-234523074_307966058"], ["дженна коулман", "https://vk.ru/album-234523074_309478536"], ["дженна ортега", "https://vk.ru/album-234523074_307891705"], ["дженни ким", "https://vk.ru/album-234523074_307933538"], ["чон джонсо", "https://vk.ru/album-234523074_309049420"], ["джессика александер", "https://vk.ru/album-234523074_307923930"], ["джессика честейн", "https://vk.ru/album-234523074_309433132"], ["йоханна херрштедт", "https://vk.ru/album-234523074_308267692"], ["джозефин лэнгфорд", "https://vk.ru/album-234523074_308809907"], ["кэтрин ньютон", "https://vk.ru/album-234523074_308715590"], ["катя кищук", "https://vk.ru/album-234523074_307891837"], ["кендалл дженнер", "https://vk.ru/album-234523074_307936478"], ["кеннеди уолш", "https://vk.ru/album-234523074_308024934"], ["ким йерим (йери)", "https://vk.ru/album-234523074_308866606"], ["кристина богич", "https://vk.ru/album-234523074_310910645"], ["кайли дженнер", "https://vk.ru/album-234523074_307933628"], ["леди гага", "https://vk.ru/album-234523074_308149185"], ["лалиса монобан", "https://vk.ru/album-234523074_307936472"], ["лана дель рей", "https://vk.ru/album-234523074_308024941"], ["лера абова", "https://vk.ru/album-234523074_309131403"], ["лили коллинз", "https://vk.ru/album-234523074_308002167"], ["лили рейнхарт", "https://vk.ru/album-234523074_308002171"], ["лили роуз депп", "https://vk.ru/album-234523074_307958224"], ["лиза гарланд", "https://vk.ru/album-234523074_309344900"], ["лив тайлер", "https://vk.ru/album-234523074_309965857"], ["лизет селена", "https://vk.ru/album-234523074_308773374"], ["люси бойнтон", "https://vk.ru/album-234523074_308136815"], ["люси хейл", "https://vk.ru/album-234523074_308280405"], ["любовь аксенова", "https://vk.ru/album-234523074_308035784"], ["мэделин петш", "https://vk.ru/album-234523074_307849385"], ["мэделин кляйн", "https://vk.ru/album-234523074_307960104"], ["мэдисон бир", "https://vk.ru/album-234523074_307924469"], ["мара лафонтан", "https://vk.ru/album-234523074_307994968"], ["маргарет куолли", "https://vk.ru/album-234523074_307957877"], ["маргарида корсейро", "https://vk.ru/album-234523074_309639654"], ["марго робби", "https://vk.ru/album-234523074_308866604"], ["мари авгеропулос", "https://vk.ru/album-234523074_310270540"], ["майя хоук", "https://vk.ru/album-234523074_308461979"], ["меган фокс", "https://vk.ru/album-234523074_307976180"], ["меган ори", "https://vk.ru/album-234523074_308327791"], ["мелиса аслы памук", "https://vk.ru/album-234523074_309344863"], ["мельтем акчёл", "https://vk.ru/album-234523074_308002254"], ["миа гот", "https://vk.ru/album-234523074_307960096"], ["мика абдалла", "https://vk.ru/album-234523074_309776168"], ["майки мэдисон", "https://vk.ru/album-234523074_308280358"], ["милена иоанна", "https://vk.ru/album-234523074_307891899"], ["милли бобби браун", "https://vk.ru/album-234523074_307966013"], ["милли брэйди", "https://vk.ru/album-234523074_311011022"], ["минджу пак", "https://vk.ru/album-234523074_309459189"], ["мирай данер", "https://vk.ru/album-234523074_308002268"], ["наталия дайер", "https://vk.ru/album-234523074_308521439"], ["натали портман", "https://vk.ru/album-234523074_308149189"], ["неслихан атагюль", "https://vk.ru/album-234523074_308310004"], ["николь уоллес", "https://vk.ru/album-234523074_307942994"], ["никки бейар", "https://vk.ru/album-234523074_308327781"], ["нина добрев", "https://vk.ru/album-234523074_307979284"], ["нин ичжуо", "https://vk.ru/album-234523074_308285751"], ["одесса эзайон", "https://vk.ru/album-234523074_308598802"], ["оливия кук", "https://vk.ru/album-234523074_307933552"], ["озге ягыз", "https://vk.ru/album-234523074_308002251"], ["пак шин хе", "https://vk.ru/album-234523074_307976210"], ["марина демещенко", "https://vk.ru/album-234523074_308715595"], ["руни мара", "https://vk.ru/album-234523074_310502954"], ["розэ", "https://vk.ru/album-234523074_308773546"], ["роузи хантингтон-уайтли", "https://vk.ru/album-234523074_308309999"], ["фиби тонкин", "https://vk.ru/album-234523074_308002188"], ["сабрина карпентер", "https://vk.ru/album-234523074_307895437"], ["сара бустани", "https://vk.ru/album-234523074_310910657"], ["сэди синк", "https://vk.ru/album-234523074_307936555"], ["сэди совералл", "https://vk.ru/album-234523074_308327800"], ["сара пиджон", "https://vk.ru/album-234523074_308961634"], ["сара сампайо", "https://vk.ru/album-234523074_309052969"], ["скарлетт йоханссон", "https://vk.ru/album-234523074_308136809"], ["селена гомес", "https://vk.ru/album-234523074_308002177"], ["сефира стрит", "https://vk.ru/album-234523074_307939546"], ["серенай сарыкая", "https://vk.ru/album-234523074_308839924"], ["шэрон алекси", "https://vk.ru/album-234523074_309344871"], ["шэрон стоун", "https://vk.ru/album-234523074_309532545"], ["шин юна", "https://vk.ru/album-234523074_308837685"], ["синем унсал", "https://vk.ru/album-234523074_308002257"], ["софия карсон", "https://vk.ru/album-234523074_309788338"], ["софи тэтчер", "https://vk.ru/album-234523074_308002183"], ["сидни суини", "https://vk.ru/album-234523074_309049425"], ["талия райдер", "https://vk.ru/album-234523074_310151101"], ["тейлор свифт", "https://vk.ru/album-234523074_310151098"], ["ванесса кирби", "https://vk.ru/album-234523074_308461978"], ["вероника журавлева", "https://vk.ru/album-234523074_308267988"], ["вика бронова", "https://vk.ru/album-234523074_308161545"], ["влада рослякова", "https://vk.ru/album-234523074_308033467"], ["синь чжилэй", "https://vk.ru/album-234523074_308670654"], ["яэль шелбиа", "https://vk.ru/album-234523074_309450965"], ["е шухуа", "https://vk.ru/album-234523074_308715597"], ["юлия снигирь", "https://vk.ru/album-234523074_309693380"], ["ю джимин (карина)", "https://vk.ru/album-234523074_308670662"], ["зендея", "https://vk.ru/album-234523074_308192577"], ["зои дойч", "https://vk.ru/album-234523074_307966004"], ["inst. @itsnotbella", "https://vk.ru/album-234523074_309926062"], ["рената ри", "https://vk.ru/album-234523074_309693369"], ["inst. @romaneinnc", "https://vk.ru/album-234523074_308715587"], ["inst. @v_dukhota", "https://vk.ru/album-234523074_308024875"], ["inst. @102yla", "https://vk.ru/album-234523074_308637799"], ["александр скарсгард", "https://vk.ru/album-234523074_307992618"], ["inst. @akwa_ak", "https://vk.ru/album-234523074_307965998"], ["билл скарсгард", "https://vk.ru/album-234523074_307992603"], ["шарль де вильморен", "https://vk.ru/album-234523074_308024907"], ["доминик сесса", "https://vk.ru/album-234523074_308024988"], ["дрю старки", "https://vk.ru/album-234523074_310214187"], ["джейкоб элорди", "https://vk.ru/album-234523074_307992544"], ["джейсон стейтем", "https://vk.ru/album-234523074_308109718"], ["хью лоутон-скотт", "https://vk.ru/album-234523074_307992597"], ["лорензо зурзоло", "https://vk.ru/album-234523074_307969358"], ["максанс дане-фовель", "https://vk.ru/album-234523074_307969401"], ["мерт рамазан демир", "https://vk.ru/album-234523074_308109714"], ["оуэн хамзе", "https://vk.ru/album-234523074_308024992"], ["[ мэносфера ]", "https://vk.ru/album-234523074_307968956"]];
+
+const ORDER = ["Разделы",..."АБВГДЕЖЗИЙКЛМНОПРСТУФХЦЧШЩЭЮЯ","#","Instagram"];
+let albums = FALLBACK, active = null;
+
+function groupOf(name){
+  if(name.startsWith("[")) return "Разделы";
+  if(/^inst\./i.test(name)) return "Instagram";
+  const c = name.trim()[0].toUpperCase().replace("Ё","Е");
+  return /[А-Я]/.test(c) ? c : "#";
+}
+const sortKey = n => n.replace(/^[\[\s]+/,"").toLowerCase().replace(/ё/g,"е");
+function byName(a,b){ return sortKey(a[0]).localeCompare(sortKey(b[0]),"ru"); }
+
+function parseCSV(text){
+  const rows=[]; let row=[], cell="", q=false;
+  for(let i=0;i<text.length;i++){
+    const ch=text[i];
+    if(q){ if(ch=='"'){ if(text[i+1]=='"'){cell+='"';i++;} else q=false; } else cell+=ch; }
+    else if(ch=='"') q=true;
+    else if(ch==","||ch==";"){ row.push(cell); cell=""; }
+    else if(ch=="\n"){ row.push(cell); rows.push(row); row=[]; cell=""; }
+    else if(ch!="\r") cell+=ch;
+  }
+  if(cell||row.length){ row.push(cell); rows.push(row); }
+  return rows;
+}
+
+function build(){
+  const groups={};
+  albums.forEach(a=>{ (groups[groupOf(a[0])] ||= []).push(a); });
+  Object.values(groups).forEach(g=>g.sort(byName));
+  return groups;
+}
+
+function render(){
+  const groups=build(), tiles=document.getElementById("tiles");
+  tiles.textContent="";
+  ORDER.filter(k=>groups[k]).forEach(k=>{
+    const b=document.createElement("button");
+    b.className="tile"+(k.length>1?" wide":"");
+    b.setAttribute("aria-expanded", String(active===k));
+    b.textContent = k==="Instagram" ? "inst." : k;
+    const s=document.createElement("small"); s.textContent=groups[k].length; b.appendChild(s);
+    b.onclick=()=>{ active = active===k ? null : k; document.getElementById("q").value=""; render(); };
+    tiles.appendChild(b);
+  });
+  const list=document.getElementById("list"), term=document.getElementById("q").value.trim().toLowerCase().replace(/ё/g,"е");
+  list.textContent="";
+  let items=null, title="";
+  if(term){
+    items=albums.filter(a=>a[0].toLowerCase().replace(/ё/g,"е").includes(term)).sort(byName);
+    title="Найдено: "+items.length;
+  } else if(active && groups[active]){
+    items=groups[active]; title=active==="Instagram"?"Instagram":active;
+  }
+  if(!items) return;
+  const h=document.createElement("h2"); h.textContent=title; list.appendChild(h);
+  if(!items.length){ const p=document.createElement("p"); p.className="empty"; p.textContent="Ничего не найдено"; list.appendChild(p); }
+  items.forEach(([n,u])=>{
+    if(!/^https:\/\//.test(u)) return;
+    const a=document.createElement("a"); a.href=u; a.textContent=n; a.target="_blank"; a.rel="noopener"; list.appendChild(a);
+  });
+}
+
+document.getElementById("q").addEventListener("input",()=>{ active=null; render(); });
+render();
+
+if(SHEET_CSV_URL){
+  fetch(SHEET_CSV_URL).then(r=>r.text()).then(t=>{
+    const rows=parseCSV(t).slice(1).map(r=>[(r[0]||"").trim(),(r[1]||"").trim()]).filter(r=>r[0]&&r[1]);
+    if(rows.length){ albums=rows; render(); }
+  }).catch(()=>{});
+}
+</script></body></html>
